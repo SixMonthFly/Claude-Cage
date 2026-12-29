@@ -5,7 +5,10 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path $PSScriptRoot -Parent)
 . ./scripts/windows-common.ps1
-$go = (Get-Command go -CommandType Application).Source
+# Hosted runners can have multiple Go installations. setup-go puts its SDK first.
+$go = Get-Command go.exe -CommandType Application | Select-Object -First 1 -ExpandProperty Source
+& $go version
+Get-Command npm.cmd, uv.exe -CommandType Application -ErrorAction Stop | Out-Null
 $stage = Join-Path $PWD '_output/fork'
 $out = Join-Path $stage 'backend'
 New-Item -ItemType Directory -Path $out -Force | Out-Null

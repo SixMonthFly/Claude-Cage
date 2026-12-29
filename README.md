@@ -1,3 +1,7 @@
+> **SixMonthFly 的 Windows 后端分支**　[构建状态和下载](https://github.com/SixMonthFly/Claude-Cage/actions/workflows/backend.yml) · [维护说明](fork-ci/README.md)
+>
+> 本分支将 Cloudflare 备用出口检测改为 `1.0.0.1`，保留静态 IP 校验和异常断网。构建包未经官方签名。下方官方安装链接仍指向上游版本。
+
 <div align="center">
 
 <h1>Claude Cage</h1>
