@@ -1,0 +1,66 @@
+name: Cage backend for Windows
+on:
+  push:
+    branches: [backend]
+  schedule:
+    - cron: '27 1 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Upstream to integrate
+        type: choice
+        options: [stable, main, pinned]
+        default: stable
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'SixMonthFly/Claude-Cage' && github.ref == 'refs/heads/backend'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge the selected upstream in this disposable checkout
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target || 'stable' }}
+        run: ./fork-ci/prepare.ps1 -Target $env:TARGET
+      - uses: actions/setup-go@v5
+        if: steps.source.outputs.build == 'yes'
+        with:
+          go-version-file: tools/tailnet/go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/tailnet/go.sum
+      - uses: actions/setup-node@v4
+        if: steps.source.outputs.build == 'yes'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        if: steps.source.outputs.build == 'yes'
+      - name: Build the backend and verify static IP enforcement
+        if: steps.source.outputs.build == 'yes'
+        run: ./fork-ci/build.ps1
+      - uses: actions/upload-artifact@v4
+        if: steps.source.outputs.build == 'yes'
+        with:
+          name: ${{ steps.source.outputs.artifact }}
+          path: _output/fork/backend/
+          if-no-files-found: error
+          retention-days: 60
