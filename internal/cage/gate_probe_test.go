@@ -128,7 +128,7 @@ func TestExitProbeUsesIPv4ServiceThroughProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	template := &x509.Certificate{SerialNumber: big.NewInt(1), DNSNames: []string{"ipv4.icanhazip.com", "checkip.amazonaws.com", "whatismyip.akamai.com", "api.ipify.org", "ipv4.geojs.io"}, IPAddresses: []net.IP{net.IPv4(1, 1, 1, 1)}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	template := &x509.Certificate{SerialNumber: big.NewInt(1), DNSNames: []string{"ipv4.icanhazip.com", "checkip.amazonaws.com", "whatismyip.akamai.com", "api.ipify.org", "ipv4.geojs.io"}, IPAddresses: []net.IP{net.IPv4(1, 0, 0, 1)}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	certificate, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
@@ -141,7 +141,7 @@ func TestExitProbeUsesIPv4ServiceThroughProxy(t *testing.T) {
 		"ipv4.icanhazip.com":    "/",
 		"checkip.amazonaws.com": "/",
 		"whatismyip.akamai.com": "/",
-		"1.1.1.1":               "/cdn-cgi/trace",
+		"1.0.0.1":               "/cdn-cgi/trace",
 		"api.ipify.org":         "/",
 		"ipv4.geojs.io":         "/v1/ip",
 	}
@@ -155,11 +155,11 @@ func TestExitProbeUsesIPv4ServiceThroughProxy(t *testing.T) {
 			{"fallback-after-unavailable", "8.8.8.8\n", "8.8.8.8", "checkip.amazonaws.com", 503, 4},
 			{"fallback-after-invalid", "8.8.8.8\n", "8.8.8.8", "checkip.amazonaws.com", 200, 4},
 			{"fallback-akamai", "8.8.8.8\n", "8.8.8.8", "whatismyip.akamai.com", 503, 6},
-			{"trace-after-earlier-fail", "fl=1\nip=8.8.8.8\nuag=Go-http-client/1.1\n", "8.8.8.8", "1.1.1.1", 503, 8},
+			{"trace-after-earlier-fail", "fl=1\nip=8.8.8.8\nuag=Go-http-client/1.1\n", "8.8.8.8", "1.0.0.1", 503, 8},
 			{"fallback-ipify", "8.8.8.8\n", "8.8.8.8", "api.ipify.org", 503, 10},
 			{"fallback-geojs", "8.8.8.8\n", "8.8.8.8", "ipv4.geojs.io", 503, 12},
-			{"trace-repeated-ip", "ip=8.8.8.8\nip=9.9.9.9\n", "", "1.1.1.1", 503, 12},
-			{"trace-private-ip", "ip=192.168.1.1\n", "", "1.1.1.1", 503, 12},
+			{"trace-repeated-ip", "ip=8.8.8.8\nip=9.9.9.9\n", "", "1.0.0.1", 503, 12},
+			{"trace-private-ip", "ip=192.168.1.1\n", "", "1.0.0.1", 503, 12},
 			{"whitespace", " \r\n1.1.1.1\r\n", "1.1.1.1", "ipv4.icanhazip.com", 200, 2},
 			{"ipv6", "2606:4700:4700::1111\n", "", "ipv4.icanhazip.com", 200, 12},
 			{"mapped-ipv4", "::ffff:8.8.8.8", "", "ipv4.icanhazip.com", 200, 12},
@@ -188,7 +188,7 @@ func TestExitProbeUsesIPv4ServiceThroughProxy(t *testing.T) {
 							_, _ = io.WriteString(w, tc.body)
 							return
 						}
-						if request.Host == "1.1.1.1" {
+						if request.Host == "1.0.0.1" {
 							// A bare address is not the trace format.
 							_, _ = io.WriteString(w, "8.8.8.8")
 							return
@@ -371,7 +371,7 @@ func exitProbeProxy(t *testing.T, scheme, upstream string) (string, *atomic.Int3
 					_, _ = connection.Write([]byte{5, 0, 0, 1, 127, 0, 0, 1, 0, 80})
 				}
 				switch target {
-				case "ipv4.icanhazip.com:443", "checkip.amazonaws.com:443", "whatismyip.akamai.com:443", "1.1.1.1:443", "api.ipify.org:443", "ipv4.geojs.io:443":
+				case "ipv4.icanhazip.com:443", "checkip.amazonaws.com:443", "whatismyip.akamai.com:443", "1.0.0.1:443", "api.ipify.org:443", "ipv4.geojs.io:443":
 				default:
 					t.Errorf("probe followed a redirect or changed destination: %s", target)
 					return

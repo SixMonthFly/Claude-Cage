@@ -61,7 +61,7 @@ var exitProbeServices = []exitProbeService{
 	{id: "icanhazip", name: "主检测服务", endpoint: "https://" + managedproxy.PrimaryProbeHost + "/"},
 	{id: "amazonaws", name: "AWS 备用服务", endpoint: "https://checkip.amazonaws.com/"},
 	{id: "akamai", name: "Akamai 备用服务", endpoint: "https://whatismyip.akamai.com/"},
-	{id: "cftrace", name: "IP 直连检测服务", endpoint: "https://1.1.1.1/cdn-cgi/trace", trace: true},
+	{id: "cftrace", name: "IP 直连检测服务", endpoint: "https://1.0.0.1/cdn-cgi/trace", trace: true},
 	{id: "ipify", name: "ipify 备用服务", endpoint: "https://api.ipify.org/"},
 	{id: "geojs", name: "GeoJS 备用服务", endpoint: "https://ipv4.geojs.io/v1/ip"},
 }
