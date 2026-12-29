@@ -1,5 +1,8 @@
 # Integrate in a disposable checkout. Never push a merge or execute upstream code with a write token.
-param([ValidateSet('stable','main','pinned')][string]$Target = 'stable')
+param(
+    [ValidateSet('stable','main','pinned')][string]$Target = 'stable',
+    [ValidateSet('win-x64','macos-arm64')][string]$Platform = 'win-x64'
+)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -21,7 +24,7 @@ if ($ref) {
     git fetch --no-tags "https://github.com/$repo.git" $ref
     $up = git rev-parse 'FETCH_HEAD^{commit}'
 }
-$name = "cage-win-x64-$Target-$($base.Substring(0,12))-$($up.Substring(0,12))"
+$name = "cage-$Platform-$Target-$($base.Substring(0,12))-$($up.Substring(0,12))"
 Write-Host "Fork $base, upstream $ref $up"
 if ($env:GITHUB_EVENT_NAME -eq 'schedule') {
     $existing = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=$name" --jq '[.artifacts[] | select(.expired == false)] | length'
@@ -41,7 +44,7 @@ if ($ref) {
     }
 }
 $dir = New-Item -ItemType Directory -Path '_output/fork' -Force
-@{fork=$base; target=$Target; ref=$ref; upstream=$up; tree=(git write-tree); signed=$false} |
+@{platform=$Platform; fork=$base; target=$Target; ref=$ref; upstream=$up; tree=(git write-tree); signed=$false} |
     ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dir 'source.json')
 if ($env:GITHUB_OUTPUT) {
     "artifact=$name" >> $env:GITHUB_OUTPUT

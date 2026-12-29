@@ -1,4 +1,4 @@
-name: Cage backend for Windows
+name: Cage backend for Windows and macOS
 on:
   push:
     branches: [backend]
@@ -23,7 +23,15 @@ concurrency:
 jobs:
   build:
     if: github.repository == 'SixMonthFly/Claude-Cage' && github.ref == 'refs/heads/backend'
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win-x64
+            runner: windows-2025
+          - platform: macos-arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
       run:
@@ -38,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.target || 'stable' }}
-        run: ./fork-ci/prepare.ps1 -Target $env:TARGET
+        run: ./fork-ci/prepare.ps1 -Target $env:TARGET -Platform '${{ matrix.platform }}'
       - uses: actions/setup-go@v5
         if: steps.source.outputs.build == 'yes'
         with:
@@ -54,8 +62,12 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
         if: steps.source.outputs.build == 'yes'
-      - name: Build the backend and verify static IP enforcement
-        if: steps.source.outputs.build == 'yes'
+      - name: Build and verify the Apple Silicon backend
+        if: steps.source.outputs.build == 'yes' && matrix.platform == 'macos-arm64'
+        shell: bash
+        run: bash fork-ci/build-macos.sh
+      - name: Build and verify the Windows backend
+        if: steps.source.outputs.build == 'yes' && matrix.platform == 'win-x64'
         run: ./fork-ci/build.ps1
       - uses: actions/upload-artifact@v4
         if: steps.source.outputs.build == 'yes'
