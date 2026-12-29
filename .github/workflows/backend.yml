@@ -16,10 +16,6 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: backend-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build:
     if: github.repository == 'SixMonthFly/Claude-Cage' && github.ref == 'refs/heads/backend'
@@ -30,7 +26,11 @@ jobs:
           - platform: win-x64
             runner: windows-2025
           - platform: macos-arm64
-            runner: macos-15
+            runner: macos-26
+    # A queued macOS runner must not block Windows integrations.
+    concurrency:
+      group: backend-${{ github.ref }}-${{ matrix.platform }}
+      cancel-in-progress: false
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
